@@ -230,23 +230,6 @@ Script, örnek kullanıcılar için öneriler içerir ve şunları gösterir:
 - Öneri skorları
 - Grafik tabanlı benzerlik hesaplamaları
 
-## Teknik Detaylar
-
-### Ağ Projeksiyonları
-- **Jaccard Benzerliği**: Projeksiyonlarda kenar ağırlıkları için kullanılır
-- **Minimum Paylaşılan Eşikler**: Yapılandırılabilir (varsayılan: 2 paylaşılan öğe)
-- **Ağırlıklı Benzerlik**: Benzerlik hesaplamalarında puan değerlerini dikkate alır
-
-### Topluluk Tespiti
-- Birincil: Louvain algoritması (modularity optimizasyonu)
-- Yedek: Label Propagation (Louvain mevcut değilse)
-- Opsiyonel: Leiden algoritması (cdlib yüklüyse)
-
-### Performans
-- Büyük ağları verimli bir şekilde işler
-- Görselleştirme için büyük grafikleri örnekler (>500 düğüm)
-- Çok büyük ağlar için yaklaşık algoritmalar kullanır
-
 ## Sorun Giderme
 
 ### Encoding Sorunları
@@ -304,11 +287,3 @@ Encoding hatalarıyla karşılaşırsanız, script birden fazla encoding dener:
 3. Soul (0.007565)
 4. Uncut Gems (0.007299)
 5. La La Land (0.007113)
-
-## Lisans
-
-Bu proje eğitim ve araştırma amaçlı olarak olduğu gibi sağlanmaktadır.
-
-## Yazar
-
-Veri Bilimi & Sosyal Ağ Analizi Pipeline
