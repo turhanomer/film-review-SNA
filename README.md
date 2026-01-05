@@ -43,35 +43,6 @@ Bu proje, film inceleme verileri üzerinde uçtan uca ağ analizi gerçekleştir
 - **Puan Dağılımı Karşılaştırmaları**: Letterboxd vs Metacritic karşılaştırmaları
 - **Top 10% Bipartite Subgraph**: En aktif node'ların filtrelenmiş görselleştirmesi
 
-## Kurulum
-
-1. Gerekli bağımlılıkları yükleyin:
-```bash
-pip install -r requirements.txt
-```
-
-2. Gelişmiş topluluk tespiti için opsiyonel bağımlılıklar:
-```bash
-pip install cdlib  # Leiden algoritması için (opsiyonel)
-```
-
-## Kullanım
-
-1. Veri dosyalarınızı `archive/` dizinine yerleştirin:
-   - `letterboxd-reviews.csv`
-   - `metacritic-reviews.csv`
-
-2. Analizi çalıştırın:
-```bash
-python sna_movie_analysis.py
-```
-
-3. Sonuçlar `outputs/` dizinine kaydedilir:
-   - `cleaned_data/`: Temizlenmiş CSV dosyaları
-   - `graphs/`: NetworkX grafik dosyaları (GEXF formatı)
-   - `visualizations/`: Oluşturulan tüm grafikler
-   - `reports/`: Analiz raporları ve merkezilik verileri
-
 ## Veri Formatı
 
 ### Letterboxd İncelemeler CSV
@@ -345,6 +316,35 @@ Script, gelişmiş encoding yönetimi ile sorunları otomatik olarak çözer:
 3. Soul (0.007565)
 4. Uncut Gems (0.007299)
 5. La La Land (0.007113)
+
+## Kurulum
+
+1. Gerekli bağımlılıkları yükleyin:
+```bash
+pip install -r requirements.txt
+```
+
+2. Gelişmiş topluluk tespiti için opsiyonel bağımlılıklar:
+```bash
+pip install cdlib  # Leiden algoritması için (opsiyonel)
+```
+
+## Kullanım
+
+1. Veri dosyalarınızı `archive/` dizinine yerleştirin:
+   - `letterboxd-reviews.csv`
+   - `metacritic-reviews.csv`
+
+2. Analizi çalıştırın:
+```bash
+python sna_movie_analysis.py
+```
+
+3. Sonuçlar `outputs/` dizinine kaydedilir:
+   - `cleaned_data/`: Temizlenmiş CSV dosyaları
+   - `graphs/`: NetworkX grafik dosyaları (GEXF formatı)
+   - `visualizations/`: Oluşturulan tüm grafikler
+   - `reports/`: Analiz raporları ve merkezilik verileri
 
 ## Lisans
 
