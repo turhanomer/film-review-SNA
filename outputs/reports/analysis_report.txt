@@ -1,7 +1,7 @@
 ================================================================================
 MOVIE REVIEW SOCIAL NETWORK ANALYSIS REPORT
 ================================================================================
-Generated: 2026-01-03 15:52:40
+Generated: 2026-01-06 00:14:11
 
 BIPARTITE GRAPH STATISTICS
 --------------------------------------------------------------------------------
@@ -21,16 +21,16 @@ Clustering Coefficient: 0.5978
 
 TOP 10 INFLUENTIAL REVIEWERS (by PageRank)
 --------------------------------------------------------------------------------
- 2. kÃ¡rsten                       (PageRank: 0.030602)
-22. davidehrlich                   (PageRank: 0.024085)
- 7. Lucy                           (PageRank: 0.023847)
+45. kÃÂÃÂÃÂÃÂÃÂÃÂÃÂÃÂÃÂÃÂÃÂÃÂÃÂÃÂÃÂÃÂÃÂÃÂÃÂÃÂÃÂÃÂÃÂÃÂÃÂÃÂÃÂÃÂÃÂÃÂÃÂÃÂ¡rsten (PageRank: 0.030602)
+31. davidehrlich                   (PageRank: 0.024085)
+17. Lucy                           (PageRank: 0.023847)
  4. tyler                          (PageRank: 0.021915)
-79. â?¦ï¸â?¢Lilyâ?¢ð???           (PageRank: 0.021551)
-12. 24framesofnick                 (PageRank: 0.021083)
- 6. demi adejuyigbe                (PageRank: 0.020075)
-10. Jay                            (PageRank: 0.019534)
-14. BRÃT                          (PageRank: 0.019281)
-85. CinemaJoe                      (PageRank: 0.017163)
+ 3. ÃÂÃÂÃÂÃÂÃÂÃÂÃÂÃÂÃÂÃÂÃÂÃÂÃÂÃÂÃÂÃÂ¢?ÃÂÃÂÃÂÃÂÃÂÃÂÃÂÃÂÃÂÃÂÃÂÃÂÃÂÃÂÃÂÃÂ¦ÃÂÃÂÃÂÃÂÃÂÃÂÃÂÃÂÃÂÃÂÃÂÃÂÃÂÃÂÃÂÃÂ¯ÃÂÃÂÃÂÃÂÃÂÃÂÃÂÃÂÃÂÃÂÃÂÃÂÃÂÃÂÃÂÃÂ¸ÃÂÃÂÃÂÃÂÃÂÃÂÃÂÃÂÃÂÃÂÃÂÃÂÃÂÃÂÃÂÃÂÃÂÃÂÃÂÃÂÃÂÃÂÃÂÃÂÃÂÃÂÃÂÃÂÃÂÃÂÃÂÃÂ¢?ÃÂÃÂÃÂÃÂÃÂÃÂÃÂÃÂÃÂÃÂÃÂÃÂÃÂÃÂÃÂÃÂ¢LilyÃÂÃÂÃÂÃÂÃÂÃÂÃÂÃÂÃÂÃÂÃÂÃÂÃÂÃÂÃÂÃÂ¢?ÃÂÃÂÃÂÃÂÃÂÃÂÃÂÃÂÃÂÃÂÃÂÃÂÃÂÃÂÃÂÃÂ¢ÃÂÃÂÃÂÃÂÃÂÃÂÃÂÃÂÃÂÃÂÃÂÃÂÃÂÃÂÃÂÃÂ°??? (PageRank: 0.021551)
+27. 24framesofnick                 (PageRank: 0.021083)
+41. demi adejuyigbe                (PageRank: 0.020075)
+32. Jay                            (PageRank: 0.019534)
+11. BRÃÂÃÂÃÂÃÂÃÂÃÂÃÂÃÂÃÂÃÂÃÂÃÂÃÂÃÂÃÂÃÂÃÂÃÂÃÂÃÂÃÂÃÂÃÂÃÂÃÂÃÂÃÂÃÂÃÂÃÂÃÂÃÂT (PageRank: 0.019281)
+26. CinemaJoe                      (PageRank: 0.017163)
 
 MOVIE-MOVIE PROJECTION STATISTICS
 --------------------------------------------------------------------------------
@@ -43,25 +43,25 @@ Clustering Coefficient: 0.6410
 
 TOP 10 POPULAR MOVIES (by PageRank)
 --------------------------------------------------------------------------------
-163. Malignant                                          (PageRank: 0.008041)
-11. Dune                                               (PageRank: 0.007786)
-167. Soul                                               (PageRank: 0.007565)
- 5. Uncut Gems                                         (PageRank: 0.007299)
-133. La La Land                                         (PageRank: 0.007113)
-45. The French Dispatch                                (PageRank: 0.007084)
-13. Little Women                                       (PageRank: 0.007081)
-12. Thor: Love and Thunder                             (PageRank: 0.006963)
-26. Licorice Pizza                                     (PageRank: 0.006616)
-99. CODA                                               (PageRank: 0.006554)
+112. Malignant                                          (PageRank: 0.008041)
+ 7. Dune                                               (PageRank: 0.007786)
+179. Soul                                               (PageRank: 0.007565)
+151. Uncut Gems                                         (PageRank: 0.007299)
+ 8. La La Land                                         (PageRank: 0.007113)
+13. The French Dispatch                                (PageRank: 0.007084)
+67. Little Women                                       (PageRank: 0.007081)
+84. Thor: Love and Thunder                             (PageRank: 0.006963)
+42. Licorice Pizza                                     (PageRank: 0.006616)
+155. CODA                                               (PageRank: 0.006554)
 
 COMMUNITY DETECTION RESULTS
 --------------------------------------------------------------------------------
-User Communities: 8
-  Largest community: 94 users
-  Average community size: 31.62
-Movie Communities: 9
-  Largest community: 111 movies
-  Average community size: 59.89
+User Communities: 9
+  Largest community: 97 users
+  Average community size: 28.11
+Movie Communities: 8
+  Largest community: 140 movies
+  Average community size: 67.38
 
 RATING STATISTICS
 --------------------------------------------------------------------------------

@@ -16,6 +16,10 @@ from datetime import datetime
 import warnings
 warnings.filterwarnings('ignore')
 
+# Set matplotlib to use proper encoding for text rendering
+plt.rcParams['font.family'] = 'DejaVu Sans'
+plt.rcParams['axes.unicode_minus'] = False
+
 # Try to import community detection libraries
 try:
     import community.community_louvain as community_louvain
@@ -58,6 +62,21 @@ def load_data(letterboxd_path, metacritic_path, encoding='latin-1'):
     tuple : (letterboxd_df, metacritic_df)
     """
     print("Loading datasets...")
+    
+    # Check if files exist
+    if not os.path.exists(letterboxd_path):
+        raise FileNotFoundError(
+            f"Letterboxd file not found: {letterboxd_path}\n"
+            f"Please ensure the file exists in the 'archive/' directory.\n"
+            f"Current working directory: {os.getcwd()}"
+        )
+    
+    if not os.path.exists(metacritic_path):
+        raise FileNotFoundError(
+            f"Metacritic file not found: {metacritic_path}\n"
+            f"Please ensure the file exists in the 'archive/' directory.\n"
+            f"Current working directory: {os.getcwd()}"
+        )
     
     # Try different encodings if the first one fails
     encodings = [encoding, 'utf-8', 'cp1252', 'iso-8859-1']
@@ -836,10 +855,87 @@ def visualize_network(G, communities=None, title="Network", layout='spring',
     
     # Add labels for high-degree nodes only (to avoid clutter)
     high_degree_nodes = [n for n in G.nodes() if G.degree(n) > np.percentile([G.degree(n) for n in G.nodes()], 90)]
-    labels = {n: n for n in high_degree_nodes}
-    nx.draw_networkx_labels(G, pos, labels, font_size=8, font_weight='bold')
     
-    plt.title(title, fontsize=16, fontweight='bold')
+    # Fix encoding issues and filter out problematic labels
+    def fix_encoding(text):
+        """Fix encoding issues in text labels - robust approach with fallback."""
+        if text is None:
+            return None
+        
+        # Convert to string if needed
+        if isinstance(text, bytes):
+            try:
+                text = text.decode('utf-8', errors='ignore')
+            except:
+                try:
+                    text = text.decode('latin-1', errors='ignore')
+                except:
+                    text = str(text, errors='ignore')
+        
+        text = str(text)
+        original_text = text
+        
+        # Check for encoding issues (mojibake characters)
+        problematic_chars = ['Ã', 'Â', 'Ä', 'Å', 'Æ', 'Ç', 'È', 'É', 'Ê', 'Ë', 'Ì', 'Í', 'Î', 'Ï', 'Ð', 'Ñ', 'Ò', 'Ó', 'Ô', 'Õ', 'Ö']
+        has_issues = any(char in text for char in problematic_chars)
+        
+        if has_issues:
+            # Try multiple encoding fixes
+            fixed = False
+            for encoding_pair in [('latin-1', 'utf-8'), ('cp1252', 'utf-8'), ('iso-8859-1', 'utf-8')]:
+                try:
+                    text_bytes = text.encode(encoding_pair[0], errors='ignore')
+                    text = text_bytes.decode(encoding_pair[1], errors='ignore')
+                    # Check if fix worked
+                    if not any(char in text for char in problematic_chars):
+                        fixed = True
+                        break
+                except:
+                    continue
+            
+            # If still has issues after all attempts, reject this label
+            if not fixed or any(char in text for char in problematic_chars):
+                return None
+        
+        # Clean up but keep common punctuation and accented characters
+        # Keep Latin extended characters (á, é, í, ó, ú, ñ, ç, etc.)
+        text = re.sub(r'[^\w\s\-\(\)\[\]\.\,\'\"\:\;\!\?\/\&\u00C0-\u017F]', '', text)
+        text = text.strip()
+        
+        # If text is too short or still has encoding issues, reject it
+        if len(text) < 2:
+            return None
+        
+        # Final check - if still has problematic chars, reject
+        if any(char in text for char in problematic_chars):
+            return None
+        
+        return text[:30] + '...' if len(text) > 30 else text
+    
+    # Filter labels - only keep those with valid encoding
+    labels_fixed = {}
+    for node in high_degree_nodes:
+        fixed = fix_encoding(node)
+        if fixed and fixed != "" and fixed != "None":
+            labels_fixed[node] = fixed
+    
+    # If we don't have enough labels, try more nodes (but skip problematic ones)
+    if len(labels_fixed) < 5:
+        # Get more nodes and try to find valid ones
+        all_nodes_sorted = sorted([(n, G.degree(n)) for n in G.nodes()], key=lambda x: x[1], reverse=True)
+        for node, _ in all_nodes_sorted:
+            if len(labels_fixed) >= 20:  # Limit to 20 labels max
+                break
+            if node not in labels_fixed:
+                fixed = fix_encoding(node)
+                if fixed and fixed != "" and fixed != "None":
+                    labels_fixed[node] = fixed
+    
+    if labels_fixed:
+        nx.draw_networkx_labels(G, pos, labels_fixed, font_size=12, font_weight='bold', 
+                               bbox=dict(boxstyle='round,pad=0.3', facecolor='white', alpha=0.7, edgecolor='none'))
+    
+    plt.title(title, fontsize=20, fontweight='bold', pad=15)
     plt.axis('off')
     plt.tight_layout()
     
@@ -855,18 +951,20 @@ def plot_degree_distribution(G, title="Degree Distribution", log_log=True, save_
     """Plot degree distribution."""
     degrees = [G.degree(n) for n in G.nodes()]
     
-    plt.figure(figsize=(10, 6))
+    plt.figure(figsize=(12, 8))
     
     if log_log:
-        plt.loglog(sorted(degrees, reverse=True), 'b-', marker='o', markersize=4)
-        plt.xlabel('Rank', fontsize=12)
-        plt.ylabel('Degree', fontsize=12)
-        plt.title(f'{title} (Log-Log Scale)', fontsize=14, fontweight='bold')
+        plt.loglog(sorted(degrees, reverse=True), 'b-', marker='o', markersize=6, linewidth=2)
+        plt.xlabel('Rank', fontsize=16, fontweight='bold')
+        plt.ylabel('Degree', fontsize=16, fontweight='bold')
+        plt.title(f'{title} (Log-Log Scale)', fontsize=18, fontweight='bold', pad=15)
+        plt.tick_params(axis='both', which='major', labelsize=14)
     else:
         plt.hist(degrees, bins=50, edgecolor='black', alpha=0.7)
-        plt.xlabel('Degree', fontsize=12)
-        plt.ylabel('Frequency', fontsize=12)
-        plt.title(title, fontsize=14, fontweight='bold')
+        plt.xlabel('Degree', fontsize=16, fontweight='bold')
+        plt.ylabel('Frequency', fontsize=16, fontweight='bold')
+        plt.title(title, fontsize=18, fontweight='bold', pad=15)
+        plt.tick_params(axis='both', which='major', labelsize=14)
     
     plt.grid(True, alpha=0.3)
     plt.tight_layout()
@@ -881,26 +979,107 @@ def plot_degree_distribution(G, title="Degree Distribution", log_log=True, save_
 
 def plot_centrality_comparison(df_centrality, top_n=20, save_path=None):
     """Plot top nodes by different centrality measures."""
-    fig, axes = plt.subplots(2, 3, figsize=(18, 12))
+    fig, axes = plt.subplots(2, 3, figsize=(22, 14))
     axes = axes.flatten()
     
     centrality_types = ['degree', 'betweenness', 'closeness', 'eigenvector', 'pagerank']
     
     for idx, cent_type in enumerate(centrality_types):
         if cent_type in df_centrality.columns:
-            top_nodes = df_centrality.nlargest(top_n, cent_type)
-            axes[idx].barh(range(len(top_nodes)), top_nodes[cent_type].values)
-            axes[idx].set_yticks(range(len(top_nodes)))
-            axes[idx].set_yticklabels(top_nodes['node'].values, fontsize=8)
-            axes[idx].set_xlabel(cent_type.capitalize(), fontsize=10)
-            axes[idx].set_title(f'Top {top_n} by {cent_type.capitalize()}', fontsize=12, fontweight='bold')
+            # Get more nodes than needed, so we can filter out problematic ones
+            top_nodes_all = df_centrality.nlargest(top_n * 2, cent_type)
+            
+            # Fix encoding and filter out problematic nodes
+            def fix_encoding_for_label(text):
+                """Fix encoding issues in text labels - more robust."""
+                if text is None:
+                    return None
+                
+                if isinstance(text, bytes):
+                    try:
+                        text = text.decode('utf-8', errors='ignore')
+                    except:
+                        try:
+                            text = text.decode('latin-1', errors='ignore')
+                        except:
+                            text = str(text, errors='ignore')
+                
+                text = str(text)
+                original_text = text
+                
+                # Check for encoding issues
+                problematic_chars = ['Ã', 'Â', 'Ä', 'Å', 'Æ', 'Ç', 'È', 'É', 'Ê', 'Ë', 'Ì', 'Í', 'Î', 'Ï']
+                has_issues = any(char in text for char in problematic_chars)
+                
+                if has_issues:
+                    # Try multiple encoding fixes
+                    fixed = False
+                    for encoding_pair in [('latin-1', 'utf-8'), ('cp1252', 'utf-8'), ('iso-8859-1', 'utf-8')]:
+                        try:
+                            text_bytes = text.encode(encoding_pair[0], errors='ignore')
+                            text = text_bytes.decode(encoding_pair[1], errors='ignore')
+                            # Check if fix worked
+                            if not any(char in text for char in problematic_chars):
+                                fixed = True
+                                break
+                        except:
+                            continue
+                    
+                    # If still has issues, try removing problematic chars
+                    if not fixed:
+                        text = re.sub(r'[ÃÂÄÅÆÇÈÉÊËÌÍÎÏ]', '', text)
+                
+                # Clean up but keep common punctuation
+                text = re.sub(r'[^\w\s\-\(\)\[\]\.\,\'\"\:\;\!\?\/\&]', '', text)
+                text = text.strip()
+                
+                # If text is too short or still has encoding issues, reject it
+                if len(text) < 2 or any(char in text for char in problematic_chars):
+                    return None
+                
+                return text[:25] + '...' if len(text) > 25 else text
+            
+            # Filter nodes - only keep those with valid encoding
+            valid_nodes = []
+            valid_values = []
+            valid_labels = []
+            
+            for _, row in top_nodes_all.iterrows():
+                name = row['node']
+                value = row[cent_type]
+                fixed_label = fix_encoding_for_label(name)
+                
+                if fixed_label and fixed_label != "":
+                    valid_nodes.append(name)
+                    valid_values.append(value)
+                    valid_labels.append(fixed_label)
+                    
+                    # Stop when we have enough valid nodes
+                    if len(valid_nodes) >= top_n:
+                        break
+            
+            # If we don't have enough valid nodes, pad with what we have
+            if len(valid_nodes) < top_n:
+                print(f"    Warning: Only {len(valid_nodes)} nodes with valid encoding found for {cent_type}")
+            
+            # Plot only valid nodes
+            if valid_nodes:
+                axes[idx].barh(range(len(valid_nodes)), valid_values, height=0.8)
+                axes[idx].set_yticks(range(len(valid_nodes)))
+                axes[idx].set_yticklabels(valid_labels, fontsize=11)
+            else:
+                axes[idx].text(0.5, 0.5, f'No valid labels for {cent_type}', 
+                              ha='center', va='center', transform=axes[idx].transAxes, fontsize=12)
+            axes[idx].set_xlabel(cent_type.capitalize(), fontsize=14, fontweight='bold')
+            axes[idx].set_title(f'Top {top_n} by {cent_type.capitalize()}', fontsize=16, fontweight='bold', pad=10)
             axes[idx].invert_yaxis()
             axes[idx].grid(True, alpha=0.3, axis='x')
+            axes[idx].tick_params(axis='x', labelsize=12)
     
     # Remove empty subplot
     axes[5].axis('off')
     
-    plt.tight_layout()
+    plt.tight_layout(pad=3.0)
     
     if save_path:
         plt.savefig(save_path, dpi=300, bbox_inches='tight')
@@ -915,11 +1094,12 @@ def plot_community_statistics(communities, title="Community Statistics", save_pa
     community_sizes = Counter(communities.values())
     sizes = sorted(community_sizes.values(), reverse=True)
     
-    plt.figure(figsize=(10, 6))
-    plt.bar(range(len(sizes)), sizes, edgecolor='black', alpha=0.7)
-    plt.xlabel('Community Rank', fontsize=12)
-    plt.ylabel('Community Size', fontsize=12)
-    plt.title(title, fontsize=14, fontweight='bold')
+    plt.figure(figsize=(12, 8))
+    plt.bar(range(len(sizes)), sizes, edgecolor='black', alpha=0.7, width=0.8)
+    plt.xlabel('Community Rank', fontsize=16, fontweight='bold')
+    plt.ylabel('Community Size', fontsize=16, fontweight='bold')
+    plt.title(title, fontsize=18, fontweight='bold', pad=15)
+    plt.tick_params(axis='both', which='major', labelsize=14)
     plt.grid(True, alpha=0.3, axis='y')
     plt.tight_layout()
     
@@ -933,31 +1113,200 @@ def plot_community_statistics(communities, title="Community Statistics", save_pa
 
 def plot_rating_comparison(letterboxd_df, metacritic_df, save_path=None):
     """Compare rating distributions between Letterboxd and Metacritic."""
-    fig, axes = plt.subplots(1, 2, figsize=(14, 5))
+    fig, axes = plt.subplots(1, 2, figsize=(16, 7))
     
     # Letterboxd ratings
     if 'Rating_numeric' in letterboxd_df.columns:
         letterboxd_ratings = letterboxd_df['Rating_numeric'].dropna()
         axes[0].hist(letterboxd_ratings, bins=20, edgecolor='black', alpha=0.7, color='steelblue')
-        axes[0].set_xlabel('Rating (0-5 scale)', fontsize=12)
-        axes[0].set_ylabel('Frequency', fontsize=12)
-        axes[0].set_title('Letterboxd Rating Distribution', fontsize=14, fontweight='bold')
+        axes[0].set_xlabel('Rating (0-5 scale)', fontsize=16, fontweight='bold')
+        axes[0].set_ylabel('Frequency', fontsize=16, fontweight='bold')
+        axes[0].set_title('Letterboxd Rating Distribution', fontsize=18, fontweight='bold', pad=15)
+        axes[0].tick_params(axis='both', which='major', labelsize=14)
         axes[0].grid(True, alpha=0.3, axis='y')
     
     # Metacritic ratings
     if 'User rating_5scale' in metacritic_df.columns:
         metacritic_ratings = metacritic_df['User rating_5scale'].dropna()
         axes[1].hist(metacritic_ratings, bins=20, edgecolor='black', alpha=0.7, color='coral')
-        axes[1].set_xlabel('Rating (0-5 scale)', fontsize=12)
-        axes[1].set_ylabel('Frequency', fontsize=12)
-        axes[1].set_title('Metacritic User Rating Distribution', fontsize=14, fontweight='bold')
+        axes[1].set_xlabel('Rating (0-5 scale)', fontsize=16, fontweight='bold')
+        axes[1].set_ylabel('Frequency', fontsize=16, fontweight='bold')
+        axes[1].set_title('Metacritic User Rating Distribution', fontsize=18, fontweight='bold', pad=15)
+        axes[1].tick_params(axis='both', which='major', labelsize=14)
         axes[1].grid(True, alpha=0.3, axis='y')
     
-    plt.tight_layout()
+    plt.tight_layout(pad=3.0)
     
     if save_path:
         plt.savefig(save_path, dpi=300, bbox_inches='tight')
         print(f"  Saved: {save_path}")
+    
+    plt.close()  # Close figure to free memory
+    return None
+
+
+def visualize_top10_bipartite_subgraph(G_bipartite, save_path=None, figsize=(18, 12), node_size_factor=200):
+    """
+    Visualize top 10% of nodes by degree centrality in bipartite graph.
+    
+    This function filters the bipartite graph to show only the most active nodes,
+    avoiding the "hairball" visualization problem of showing the entire network.
+    
+    Parameters:
+    -----------
+    G_bipartite : networkx.Graph
+        Bipartite graph with reviewers and movies
+    save_path : str, optional
+        Path to save the figure
+    figsize : tuple
+        Figure size (width, height)
+    node_size_factor : float
+        Factor to scale node sizes based on degree
+    
+    Returns:
+    --------
+    None
+    """
+    print("  Creating top 10% bipartite subgraph visualization...")
+    
+    # Calculate degree centrality for all nodes
+    degree_centrality = nx.degree_centrality(G_bipartite)
+    
+    # Sort nodes by degree centrality and get top 10%
+    sorted_nodes = sorted(degree_centrality.items(), key=lambda x: x[1], reverse=True)
+    num_top_nodes = max(1, int(len(sorted_nodes) * 0.10))  # Top 10%, at least 1 node
+    top_nodes = [node for node, _ in sorted_nodes[:num_top_nodes]]
+    
+    print(f"    Selected {len(top_nodes)} nodes (top 10%) from {len(G_bipartite.nodes())} total nodes")
+    
+    # Create subgraph with only top 10% nodes and edges between them
+    G_subgraph = G_bipartite.subgraph(top_nodes)
+    
+    if G_subgraph.number_of_nodes() == 0:
+        print("    Warning: Subgraph is empty, skipping visualization")
+        return None
+    
+    print(f"    Subgraph contains {G_subgraph.number_of_nodes()} nodes and {G_subgraph.number_of_edges()} edges")
+    
+    # Create figure
+    plt.figure(figsize=figsize)
+    
+    # Use spring layout with fixed seed for reproducibility
+    pos = nx.spring_layout(G_subgraph, k=1, iterations=50, seed=42)
+    
+    # Separate nodes by type (reviewers vs movies)
+    reviewers = [n for n, d in G_subgraph.nodes(data=True) if d.get('bipartite') == 0]
+    movies = [n for n, d in G_subgraph.nodes(data=True) if d.get('bipartite') == 1]
+    
+    # Color coding: Movies = Orange, Reviewers = Blue
+    node_colors = []
+    for node in G_subgraph.nodes():
+        if node in movies:
+            node_colors.append('orange')  # Movies = Orange
+        else:
+            node_colors.append('blue')    # Reviewers = Blue
+    
+    # Node sizing based on degree (larger nodes = more connections)
+    node_sizes = [G_subgraph.degree(node) * node_size_factor for node in G_subgraph.nodes()]
+    
+    # Draw edges first (so nodes appear on top)
+    nx.draw_networkx_edges(G_subgraph, pos, alpha=0.3, width=0.5, edge_color='gray')
+    
+    # Draw nodes with colors and sizes
+    nx.draw_networkx_nodes(G_subgraph, pos, node_color=node_colors, 
+                          node_size=node_sizes, alpha=0.8)
+    
+    # Calculate degree centrality for nodes in subgraph to find top 20 most central
+    subgraph_degree_centrality = nx.degree_centrality(G_subgraph)
+    sorted_subgraph_nodes = sorted(subgraph_degree_centrality.items(), 
+                                   key=lambda x: x[1], reverse=True)
+    top_20_nodes = [node for node, _ in sorted_subgraph_nodes[:20]]
+    
+    # Add labels only for top 20 most central nodes in subgraph
+    # Fix encoding and truncate long labels - skip problematic ones
+    def fix_encoding_for_label(text):
+        """Fix encoding issues in text labels - more robust."""
+        if text is None:
+            return None
+        
+        if isinstance(text, bytes):
+            try:
+                text = text.decode('utf-8', errors='ignore')
+            except:
+                try:
+                    text = text.decode('latin-1', errors='ignore')
+                except:
+                    text = str(text, errors='ignore')
+        
+        text = str(text)
+        
+        # Check for encoding issues
+        has_issues = any(char in text for char in ['Ã', 'Â', 'Ä', 'Å', 'Æ', 'Ç', 'È', 'É', 'Ê', 'Ë'])
+        
+        if has_issues:
+            try:
+                text_bytes = text.encode('latin-1', errors='ignore')
+                text = text_bytes.decode('utf-8', errors='ignore')
+            except:
+                try:
+                    text_bytes = text.encode('cp1252', errors='ignore')
+                    text = text_bytes.decode('utf-8', errors='ignore')
+                except:
+                    text = re.sub(r'[ÃÂÄÅÆÇÈÉÊË]', '', text)
+        
+        # Clean up but keep common punctuation
+        text = re.sub(r'[^\w\s\-\(\)\[\]\.\,\'\"\:\;\!\?\/\&]', '', text)
+        text = text.strip()
+        
+        if len(text) < 2:
+            return None
+        
+        return text[:25] + '...' if len(text) > 25 else text
+    
+    # Filter nodes - only label those with valid encoding
+    labels = {}
+    for node in top_20_nodes:
+        fixed = fix_encoding_for_label(node)
+        if fixed and fixed != "" and fixed != "None":
+            # Double check - if it still has encoding issues, skip it
+            if not any(char in fixed for char in ['Ã', 'Â', 'Ä', 'Å', 'Æ', 'Ç', 'È', 'É', 'Ê', 'Ë']):
+                labels[node] = fixed
+    
+    # If we don't have enough labels, expand the search to more nodes
+    if len(labels) < 10:
+        # Try more nodes until we get at least 10 good labels
+        for node in sorted(subgraph_degree_centrality.items(), key=lambda x: x[1], reverse=True)[20:50]:
+            if len(labels) >= 15:
+                break
+            fixed = fix_encoding_for_label(node[0])
+            if fixed and fixed != "" and fixed != "None":
+                if not any(char in fixed for char in ['Ã', 'Â', 'Ä', 'Å', 'Æ', 'Ç', 'È', 'É', 'Ê', 'Ë']):
+                    labels[node[0]] = fixed
+    
+    if labels:
+        nx.draw_networkx_labels(G_subgraph, pos, labels, font_size=11, 
+                               font_weight='bold', alpha=0.95,
+                               bbox=dict(boxstyle='round,pad=0.4', facecolor='white', 
+                                       alpha=0.85, edgecolor='black', linewidth=0.5))
+    
+    # Add legend
+    from matplotlib.patches import Patch
+    legend_elements = [
+        Patch(facecolor='blue', alpha=0.8, label='Reviewers'),
+        Patch(facecolor='orange', alpha=0.8, label='Movies')
+    ]
+    plt.legend(handles=legend_elements, loc='upper right', fontsize=14, framealpha=0.9)
+    
+    # Set title
+    plt.title("Network Visualization of Top 10% Most Active Reviewers and Movies", 
+             fontsize=20, fontweight='bold', pad=20)
+    
+    plt.axis('off')
+    plt.tight_layout()
+    
+    if save_path:
+        plt.savefig(save_path, dpi=300, bbox_inches='tight')
+        print(f"    Saved: {save_path}")
     
     plt.close()  # Close figure to free memory
     return None
@@ -1105,10 +1454,40 @@ def main():
         os.makedirs(dir_path, exist_ok=True)
     
     # 1. Load data
-    letterboxd_df, metacritic_df = load_data(
-        'archive/letterboxd-reviews.csv',
-        'archive/metacritic-reviews.csv'
-    )
+    # Check if archive directory exists, create if not
+    if not os.path.exists('archive'):
+        os.makedirs('archive', exist_ok=True)
+    
+    # Try to load original files, fallback to cleaned data if original files don't exist
+    letterboxd_path = 'archive/letterboxd-reviews.csv'
+    metacritic_path = 'archive/metacritic-reviews.csv'
+    
+    # Check if original files exist, if not try cleaned data
+    if not os.path.exists(letterboxd_path):
+        cleaned_letterboxd = 'outputs/cleaned_data/letterboxd_cleaned.csv'
+        if os.path.exists(cleaned_letterboxd):
+            print("⚠ Original Letterboxd file not found, using cleaned data from previous run.")
+            letterboxd_path = cleaned_letterboxd
+        else:
+            raise FileNotFoundError(
+                f"Letterboxd file not found at: {letterboxd_path}\n"
+                f"Cleaned data also not found at: {cleaned_letterboxd}\n"
+                f"Please place 'letterboxd-reviews.csv' in the 'archive/' directory."
+            )
+    
+    if not os.path.exists(metacritic_path):
+        cleaned_metacritic = 'outputs/cleaned_data/metacritic_cleaned.csv'
+        if os.path.exists(cleaned_metacritic):
+            print("⚠ Original Metacritic file not found, using cleaned data from previous run.")
+            metacritic_path = cleaned_metacritic
+        else:
+            raise FileNotFoundError(
+                f"Metacritic file not found at: {metacritic_path}\n"
+                f"Cleaned data also not found at: {cleaned_metacritic}\n"
+                f"Please place 'metacritic-reviews.csv' in the 'archive/' directory."
+            )
+    
+    letterboxd_df, metacritic_df = load_data(letterboxd_path, metacritic_path)
     
     # 2. Clean data
     letterboxd_clean, metacritic_clean = clean_data(letterboxd_df, metacritic_df)
@@ -1147,6 +1526,17 @@ def main():
     # 7. Visualizations
     print("\nGenerating visualizations...")
     
+    # Delete old visualization files to ensure fresh output
+    import glob
+    old_viz_files = glob.glob('outputs/visualizations/*.png')
+    for f in old_viz_files:
+        try:
+            os.remove(f)
+        except:
+            pass
+    if old_viz_files:
+        print(f"  Removed {len(old_viz_files)} old visualization files")
+    
     # Network visualizations (sample for large graphs)
     if G_user.number_of_nodes() <= 500:
         visualize_network(G_user, user_communities, 
@@ -1172,6 +1562,10 @@ def main():
         visualize_network(G_movie_sample, movie_comm_sample,
                         title="Movie-Movie Network (Sample) with Communities",
                         save_path='outputs/visualizations/movie_movie_network_sample.png')
+    
+    # Top 10% bipartite subgraph visualization
+    visualize_top10_bipartite_subgraph(G_bipartite,
+                                      save_path='outputs/visualizations/top10_bipartite_subgraph.png')
     
     # Statistical plots
     plot_degree_distribution(G_user, title="User-User Degree Distribution",

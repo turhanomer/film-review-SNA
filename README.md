@@ -11,10 +11,12 @@ Bu proje, film inceleme verileri üzerinde uçtan uca ağ analizi gerçekleştir
 ## Özellikler
 
 ### 1. Veri Temizleme ve Ayrıştırma
-- CSV dosyalarındaki encoding sorunlarını ele alır
-- Letterboxd'dan özel karakter puanlarını (yıldız sembolleri) ayrıştırır
-- Metin verilerini temizler ve normalize eder
-- Doğrulama için Metacritic verileriyle entegre eder
+- **Gelişmiş Encoding Desteği**: Birden fazla encoding formatını otomatik olarak dener (latin-1, utf-8, cp1252, iso-8859-1)
+- **Hatalı Satır Yönetimi**: Bozuk CSV satırlarını otomatik olarak atlar
+- **Letterboxd Puan Ayrıştırıcı**: Özel karakter puanlarını (yıldız sembolleri, bozuk formlar) ayrıştırır
+- **Metin Normalizasyonu**: Kullanıcı adları ve film isimlerindeki boşlukları temizler
+- **Veri Doğrulama**: Metacritic verileriyle entegre edilmiş doğrulama
+- **Fallback Mekanizması**: Orijinal dosyalar bulunamazsa önceki çalıştırmadan temizlenmiş verileri kullanır
 
 ### 2. Ağ Yapısı
 - **İki Parçalı Grafik (Bipartite Graph)**: İnceleyicileri inceledikleri filmlerle bağlar
@@ -32,11 +34,14 @@ Bu proje, film inceleme verileri üzerinde uçtan uca ağ analizi gerçekleştir
 - Grafik tabanlı benzerlik skorlaması
 
 ### 5. Görselleştirmeler
-- Topluluk renklendirmeli ağ düzenleri
-- Derece dağılımları
-- Merkezilik karşılaştırmaları
-- Topluluk boyutu dağılımları
-- Puan dağılımı karşılaştırmaları
+- **Topluluk Renklendirmeli Ağ Düzenleri**: Spring Layout ile ağ görselleştirmeleri
+- **Encoding Güvenli Görselleştirmeler**: Sorunlu karakterleri otomatik olarak filtreler
+- **Akıllı Etiketleme**: Sadece encoding sorunu olmayan node'ları etiketler
+- **Derece Dağılımları**: Log-log ölçekli dağılım analizleri
+- **Merkezilik Karşılaştırmaları**: 5 farklı merkezilik ölçüsü karşılaştırması
+- **Topluluk Boyutu Dağılımları**: Topluluk istatistikleri
+- **Puan Dağılımı Karşılaştırmaları**: Letterboxd vs Metacritic karşılaştırmaları
+- **Top 10% Bipartite Subgraph**: En aktif node'ların filtrelenmiş görselleştirmesi
 
 ## Kurulum
 
@@ -215,13 +220,29 @@ Aşağıda oluşturulan görselleştirmeler, kullanılan metodlar ve sonuçları
 - Her iki platformda da pozitif puanlama eğilimi görülüyor
 - Dağılımlar, farklı platformlardaki kullanıcı davranışlarını karşılaştırmaya olanak sağlıyor
 
+### 10. Top 10% Bipartite Subgraph
+
+![Top 10% Bipartite Subgraph](outputs/visualizations/top10_bipartite_subgraph.png)
+
+**Metod**: Degree centrality'ye göre en aktif %10 node'un filtrelenmiş görselleştirmesi, Spring Layout
+
+**Sonuçlar**:
+- En aktif kullanıcılar ve filmler gösterilir
+- Node boyutları degree'ye göre ayarlanır (daha büyük = daha fazla bağlantı)
+- Mavi node'lar = İnceleyiciler, Turuncu node'lar = Filmler
+- Top 20 en merkezi node etiketlenir (encoding sorunlu olanlar atlanır)
+- "Hairball" problemini önlemek için filtrelenmiş görselleştirme
+- Ağın en önemli kısmını net bir şekilde gösterir
+
 ## Puan Ayrıştırıcı (Rating Parser)
 
 Script, aşağıdakileri işleyen sağlam bir puan ayrıştırıcı içerir:
-- Yıldız sembolleri (★, ☆, ve 'ā??' gibi bozuk formlar)
-- Yarım yıldız sembolleri (½, 'Ā½')
-- Eksik veya geçersiz puanlar
-- 0-5.0 sayısal ölçeğe dönüştürme
+- **Yıldız Sembolleri**: ★, ☆, ve 'ā??' gibi bozuk formlar
+- **Yarım Yıldız**: ½, 'Ā½' gibi yarım puanlar
+- **Regex Tabanlı Ayrıştırma**: Daha güvenilir pattern matching
+- **Eksik/Geçersiz Puanlar**: NaN değerleri graceful handling
+- **0-5.0 Ölçeği**: Tüm puanlar sayısal ölçeğe dönüştürülür
+- **Robust Parsing**: Birden fazla bozuk formu otomatik olarak düzeltir
 
 ## Örnek Öneriler
 
@@ -242,19 +263,30 @@ Script, örnek kullanıcılar için öneriler içerir ve şunları gösterir:
 - Yedek: Label Propagation (Louvain mevcut değilse)
 - Opsiyonel: Leiden algoritması (cdlib yüklüyse)
 
-### Performans
+### Performans ve Optimizasyon
 - Büyük ağları verimli bir şekilde işler
-- Görselleştirme için büyük grafikleri örnekler (>500 düğüm)
+- Görselleştirme için büyük grafikleri otomatik örnekler (>500 düğüm)
 - Çok büyük ağlar için yaklaşık algoritmalar kullanır
+- Eski görselleştirme dosyalarını otomatik temizler
+- Memory management: Her görselleştirmeden sonra figure'lar kapatılır
+- Encoding işlemleri optimize edilmiştir
 
 ## Sorun Giderme
 
 ### Encoding Sorunları
-Encoding hatalarıyla karşılaşırsanız, script birden fazla encoding dener:
-- latin-1 (varsayılan)
-- utf-8
-- cp1252
-- iso-8859-1
+Script, gelişmiş encoding yönetimi ile sorunları otomatik olarak çözer:
+
+**Veri Yükleme**:
+- Birden fazla encoding formatını sırayla dener (latin-1, utf-8, cp1252, iso-8859-1)
+- Bozuk CSV satırlarını otomatik olarak atlar
+- Python engine fallback mekanizması ile hatalı satırları yok sayar
+
+**Görselleştirmeler**:
+- Encoding sorunlu node'ları otomatik olarak filtreler
+- Sadece geçerli encoding'e sahip node'lar etiketlenir
+- Birden fazla encoding düzeltme yöntemi denenir (latin-1→utf-8, cp1252→utf-8, iso-8859-1→utf-8)
+- Düzeltilemeyen node'lar atlanır ve alternatif node'lar seçilir
+- Görselleştirmelerde bozuk karakterler (Ã, Â, Ä, vb.) görünmez
 
 ### Eksik Bağımlılıklar
 - `python-louvain`: Topluluk tespiti için gerekli
@@ -262,10 +294,19 @@ Encoding hatalarıyla karşılaşırsanız, script birden fazla encoding dener:
 - Diğer tüm bağımlılıklar standart bilimsel Python paketleridir
 
 ### Büyük Ağlar
-Çok büyük ağlar için (>10,000 düğüm):
-- Görselleştirmeler otomatik olarak örneklenir
+Çok büyük ağlar için (>500 düğüm):
+- Görselleştirmeler otomatik olarak örneklenir (ilk 500 node)
 - Betweenness merkeziliği örnekleme kullanır
+- Top 10% subgraph görselleştirmesi ile en önemli node'lar gösterilir
+- Eski görselleştirme dosyaları otomatik olarak temizlenir
 - Analizden önce veriyi filtrelemeyi düşünün
+
+### Görselleştirme İyileştirmeleri
+- **Otomatik Temizlik**: Script çalıştırıldığında eski PNG dosyaları silinir
+- **Encoding Filtreleme**: Sorunlu karakterler içeren node'lar görselleştirmelerden çıkarılır
+- **Akıllı Etiketleme**: Yeterli sayıda geçerli node bulunamazsa daha fazla node denenir
+- **Font Optimizasyonu**: Tüm görselleştirmelerde okunabilir font boyutları kullanılır
+- **Bbox Etiketleri**: Network görselleştirmelerinde arka plan kutusu ile daha iyi okunabilirlik
 
 ## Analiz Özeti
 
